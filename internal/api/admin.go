@@ -397,6 +397,7 @@ type ChromeImportInput struct {
 // RuntimeConfig 表示全局运行配置
 type RuntimeConfig struct {
 	AutoStart                 bool                 `json:"auto_start"`
+	AutoUpdate                bool                 `json:"auto_update"`
 	HideDockIcon              bool                 `json:"hide_dock_icon"`
 	RequestBodyLog            bool                 `json:"request_body_log"`
 	AdminAuthEnabled          bool                 `json:"admin_auth_enabled"`

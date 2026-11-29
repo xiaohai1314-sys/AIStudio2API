@@ -557,7 +557,10 @@ onMounted(revealCurrentTab)
           :status="update"
           :active-requests="status?.active_requests ?? 0"
           :restart-stalled="restartStalled"
+          :config="config"
           @status="update = $event"
+          @saved="config = $event"
+          @notice="showNotice"
           @restarting="waitForRestart"
         />
       </KeepAlive>

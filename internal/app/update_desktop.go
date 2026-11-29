@@ -23,6 +23,11 @@ func platformUpdateMode() string {
 	return "binary"
 }
 
+// platformInteractiveInstall 表示安装是否需要用户在场确认：Windows 与 macOS 桌面版由更新器替换，不需要
+func platformInteractiveInstall() bool {
+	return false
+}
+
 // install 经 Wails 更新器暂存 release 的桌面版，重启时由更新器的辅助进程替换文件
 func (u *selfUpdater) install(ctx context.Context, release *githubRelease) error {
 	return desktop.Install(ctx, strings.TrimPrefix(u.version, "v"), &releaseProvider{updater: u, release: release})

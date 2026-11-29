@@ -19,6 +19,11 @@ func platformUpdateMode() string {
 	return "binary"
 }
 
+// platformInteractiveInstall 表示安装是否需要用户在场确认：命令行版原地替换，不需要
+func platformInteractiveInstall() bool {
+	return false
+}
+
 // install 下载当前系统与架构的发行包，校验 SHA-256 后替换可执行文件
 func (u *selfUpdater) install(ctx context.Context, release *githubRelease) error {
 	name, binary := releasePackage(release.TagName)

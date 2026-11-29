@@ -227,6 +227,7 @@ func (u *selfUpdater) ApplyUpdate(ctx context.Context) (api.UpdateStatus, error)
 // statusLocked 在持有锁时生成更新状态
 func (u *selfUpdater) statusLocked() api.UpdateStatus {
 	status := api.UpdateStatus{Current: u.version, Mode: u.mode, ManagedBy: managedBy, CheckedAt: u.checked, Updating: u.updating}
+	status.AutoUpdateSupported = u.mode == "binary" && !platformInteractiveInstall()
 	status.LogDir, _ = filepath.Abs(filepath.Join("runtime", "logs"))
 	if u.updating {
 		progress := u.progress

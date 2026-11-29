@@ -95,6 +95,13 @@ export const messages: Record<TranslationKey, string> = {
   'version.development':
     'ソースからビルドしたバージョンです。最新のコードを取得して再ビルドすると更新できます',
   'version.managed': '更新は {name} が管理しています。{name} からアップグレードしてください',
+  'version.autoUpdate': '自動更新',
+  'version.autoUpdateHelp':
+    '1 時間ごとに正式版を確認し、新しいバージョンがあれば処理中のリクエストがなくなった時点で自動的にダウンロード・検証・再起動します。リクエストは中断しません',
+  'version.autoUpdateUnsupported':
+    'この実行方式では自動更新を利用できません。上の説明に従って手動で更新してください',
+  'version.autoUpdateOn': '自動更新をオンにしました',
+  'version.autoUpdateOff': '自動更新をオフにしました',
   'window.minimise': '最小化',
   'window.maximise': '最大化',
   'window.restore': '元に戻す',

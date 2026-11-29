@@ -1543,5 +1543,11 @@
   "读取账户历史使用记录失败": "Failed to read account usage history",
   "模型 %s 需要 %s，本次请求可用的账户 %s 都不具备": "Model {0} requires {1}, which the accounts available to this request ({2}) do not have",
   "模型 %s 需要以下任一权益，本次请求可用的账户 %s 都不具备：%s": "Model {0} requires one of these entitlements, which the accounts available to this request ({1}) do not have: {2}",
-  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Interaction model contents[{0}] does not accept server-side tool step {1}"
+  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Interaction model contents[{0}] does not accept server-side tool step {1}",
+  "自动更新": "Automatic update",
+  "当前运行方式不支持自动更新": "Automatic updates are not supported in the current run mode",
+  "发现新版本，等待服务空闲后安装": "New version found; it will be installed once the service is idle",
+  "服务空闲，开始安装新版本": "Service is idle, installing the new version",
+  "自动更新失败，1 小时后再试": "Automatic update failed; will retry in 1 hour",
+  "服务持续繁忙超过 30 分钟，继续等待空闲后再安装": "Service has been busy for over 30 minutes; still waiting for an idle moment before installing"
 }

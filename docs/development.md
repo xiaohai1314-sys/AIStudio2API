@@ -349,6 +349,7 @@ Camoufox 运行中与服务的 WebDriver BiDi 连接断开时，服务最多等 
 | `API_KEY_RATE_LIMITS` | 为个别 API key 指定每分钟请求上限，每项写成 `key:每分钟`，多个用逗号分隔；未列出的 key 使用 `PUBLIC_RATE_LIMIT` | 空 |
 | `API_KEY_ACCOUNTS` | 逗号分隔，每项以最后一个 `:` 分成 `PROXY_API_KEY` 中的 key 与以 `\|` 分隔的账户 ID。该 key 的生成、上传、文件列表、文件详情、下载和删除只使用这些账户；范围外的文件与不存在的文件都是资源不存在，响应不说明它是否存在。未列出的 key 可用全部账户，不在 `PROXY_API_KEY` 中的项不起作用；保存后立即生效，同时修改 `PROXY_API_KEY` 时，管理服务重启前仍被接受的 key 沿用原来的绑定 | 空 |
 | `AUTO_START` | 管理服务就绪后自动启动生成服务；失败记录 `ERROR` 日志，管理服务继续运行，账户与配置以外的原因失败时以 5 秒起、翻倍至 5 分钟的间隔重试，手动启动或停止后不再重试 | `false` |
+| `AUTO_UPDATE` | 仅 `binary` 运行方式且安装无需用户确认时生效（Linux deb 的 pkexec 认证除外，`UpdateStatus.auto_update_supported` 为 false）：服务就绪 90 秒后开始，每分钟读取开关与 `UpdateStatus`（成功结果缓存 `releaseCheckInterval`，失败按 `retryAt` 重查）；发现语义版本更高的正式版后每 30 秒查看活动请求数，为 0 时调用 `ApplyUpdate`；繁忙超过 30 分钟记录 `WARN` 后改为每 5 秒查看并继续等待，不中断请求；同一版本安装失败后 1 小时内不再尝试；保存后立即生效 | `false` |
 | `HIDE_DOCK_ICON` | macOS 桌面版以 Accessory 激活策略启动，只显示菜单栏图标；设置页保存后管理页面向桌面壳发送 `dock:hide` 或 `dock:show`，桌面壳在主线程切换激活策略 |
 | `REQUEST_BODY_LOG` | 保存公开 API 的 POST 请求与响应正文，各截断到 64 KiB，只保留最近 1000 条；保存后立即生效 | `false` |
 | `AUTH_FAILURE_PAUSE` | 遇到 401、403 等认证或账户受限错误时暂停对应账户等待人工检查，不自动续签；关闭后恢复自动续签 | `true` |

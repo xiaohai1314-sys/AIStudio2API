@@ -288,6 +288,7 @@ Starting again loads the latest data-plane settings from `.env`; the account sel
 - After restarting the generation service: `WAA_BACKEND` and `AISTUDIO_AUTH_STATES` (when the generation service is running, Settings offers a button to restart it)
 - After restarting the management process: `LISTEN_ADDR` and `PREVIEW_LISTEN_ADDR`
 - On the next program start: `AUTO_START`
+- `AUTO_UPDATE` takes effect as soon as it is saved, no restart needed
 
 Exiting:
 
@@ -666,6 +667,7 @@ Process environment variables override the same keys in `.env`, and those settin
 | `API_KEY_ACCOUNTS` | empty | Accounts each key may use, written as `key:account\|account`. Keys not listed can use every account; a miss in that list is reported in the logs at startup and when saving settings. Generation, upload, file list, file metadata, download, and delete all stay inside that set; a file outside it is a 404, same as a missing file. You can also tick accounts per key on the Settings page; takes effect when saved |
 | `API_KEY_RATE_LIMITS` | empty | Per-minute request limit for individual API keys, each item `key:requests-per-minute`; keys not listed use `PUBLIC_RATE_LIMIT`; also editable on the Settings page |
 | `AUTO_START` | `false` | Start the generation service when the manager starts; if startup fails for reasons such as the network, retry at intervals starting at 5 seconds and doubling up to 5 minutes, until the service is started or stopped manually |
+| `AUTO_UPDATE` | `false` | Automatic updates: check for a stable release every hour and, when a newer version is found, install it and restart once no API requests are in flight; only applies to builds that can update in place unattended (desktop and command-line; Linux deb installs need administrator authentication and are excluded); toggle it on the Version page, takes effect as soon as it is saved |
 | `HIDE_DOCK_ICON` | `false` | On the macOS desktop app, show the icon only in the menu bar instead of the Dock; the service keeps running after the window closes. Changes in Settings take effect immediately |
 | `REQUEST_BODY_LOG` | `false` | Store public API request and response bodies, each truncated to 64 KiB, keeping the latest 1000 |
 | `AUTH_FAILURE_PAUSE` | `true` | Pause the account for manual review on 401, 403, or other authentication and restriction errors instead of renewing automatically; set to `false` to restore automatic renewal |
@@ -724,6 +726,7 @@ Notes:
 
 - `PREVIEW_LISTEN_ADDR`: when it cannot be bound, a free port on the same host is used; the page opens previews at the current host name with the port in use
 - `AUTO_START`: if startup fails for reasons such as the network, it retries at intervals starting at 5 seconds and doubling up to 5 minutes, until the service is started or stopped manually
+- `AUTO_UPDATE`: first check about 90 seconds after startup, then hourly; GitHub rate limits and failed checks are retried at the time the server reports; only installs a stable release with a higher version (never prereleases); once a new version is found it checks every 30 seconds whether the server is idle and never interrupts in-flight requests to update; if the server stays busy for more than 30 minutes it logs a notice and keeps waiting for an idle moment; a failed install of the same version is not retried for 1 hour; source builds, containers, package-manager (`managed`) installs and Linux deb installs never update automatically
 - `MAX_ACCOUNT_SWITCHES`: expired sessions and quota errors do not count; quota-exhaustion switches are controlled separately by `MAX_QUOTA_SWITCHES` (unlimited by default)
 - `ACCOUNT_SWITCH_INTERVAL`: when moving to a standby account, waits for the interval before starting the worker and sends immediately once ready without waiting again; stops immediately if the client disconnects
 - `NONSTREAM_KEEPALIVE`: after returning 200, a newline is written every 10 seconds until the JSON body, so reverse proxies such as Cloudflare keep the connection open; errors after that point come back as the protocol error body

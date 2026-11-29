@@ -89,6 +89,12 @@ export const messages: Record<TranslationKey, string> = {
   'version.container': '容器部署隨映像更新，在 docker-compose.yml 所在目錄執行：',
   'version.development': '從原始碼建置的版本，拉取程式碼後重新建置即可更新',
   'version.managed': '更新由 {name} 管理，透過 {name} 升級',
+  'version.autoUpdate': '自動更新',
+  'version.autoUpdateHelp':
+    '每小時檢查一次正式版本，發現新版本後等到沒有進行中的請求時自動下載、驗證並重新啟動，不會中斷請求',
+  'version.autoUpdateUnsupported': '目前執行方式不支援自動更新，請依上方說明手動更新',
+  'version.autoUpdateOn': '已開啟自動更新',
+  'version.autoUpdateOff': '已關閉自動更新',
   'window.minimise': '最小化',
   'window.maximise': '最大化',
   'window.restore': '還原',

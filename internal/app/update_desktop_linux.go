@@ -22,6 +22,11 @@ func platformUpdateMode() string {
 	return "binary"
 }
 
+// platformInteractiveInstall 表示安装是否需要用户在场确认：deb 安装由 pkexec 弹出管理员认证，需要；AppImage 原地替换，不需要
+func platformInteractiveInstall() bool {
+	return os.Getenv("APPIMAGE") == ""
+}
+
 // install 下载并校验当前架构的新版本：AppImage 运行时替换 APPIMAGE 指向的文件，deb 安装时由 pkexec 取得管理员权限后以 apt-get 安装
 func (u *selfUpdater) install(ctx context.Context, release *githubRelease) error {
 	image := os.Getenv("APPIMAGE")

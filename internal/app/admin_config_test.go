@@ -65,8 +65,12 @@ func TestAdminConfig(t *testing.T) {
 	if value.AccountSwitchInterval != config.AccountSwitchIntervalOff || value.MaxQuotaSwitches != config.MaxQuotaSwitchesOff {
 		t.Fatalf("default switch policy = interval:%q quota:%q", value.AccountSwitchInterval, value.MaxQuotaSwitches)
 	}
+	if value.AutoUpdate {
+		t.Fatal("AUTO_UPDATE should default to false")
+	}
 	value.Proxy = "http://127.0.0.1:1234"
 	value.AutoStart = true
+	value.AutoUpdate = true
 	value.UnaryRPCTimeout = "37s"
 	value.AccountSwitchInterval = "5"
 	value.MaxQuotaSwitches = "1"
@@ -80,8 +84,8 @@ func TestAdminConfig(t *testing.T) {
 	if saved.UnaryRPCTimeout != 37*time.Second {
 		t.Fatalf("unary rpc timeout = %s, want 37s", saved.UnaryRPCTimeout)
 	}
-	if !saved.AutoStart || saved.AccountSwitchInterval != "5" || saved.MaxQuotaSwitches != "1" {
-		t.Fatalf("saved fields mismatch: auto_start=%v interval=%q quota=%q", saved.AutoStart, saved.AccountSwitchInterval, saved.MaxQuotaSwitches)
+	if !saved.AutoStart || !saved.AutoUpdate || saved.AccountSwitchInterval != "5" || saved.MaxQuotaSwitches != "1" {
+		t.Fatalf("saved fields mismatch: auto_start=%v auto_update=%v interval=%q quota=%q", saved.AutoStart, saved.AutoUpdate, saved.AccountSwitchInterval, saved.MaxQuotaSwitches)
 	}
 	if !saved.AuthFailurePause || saved.EncryptCredentials != cfg.EncryptCredentials || saved.CredentialsKeyFile != cfg.CredentialsKeyFile || saved.PProfAddr != cfg.PProfAddr || saved.GeoIPDBPath != cfg.GeoIPDBPath {
 		t.Fatalf("environment-only config changed: auth=%v encrypt=%v keyfile=%q pprof=%q geoip=%q", saved.AuthFailurePause, saved.EncryptCredentials, saved.CredentialsKeyFile, saved.PProfAddr, saved.GeoIPDBPath)

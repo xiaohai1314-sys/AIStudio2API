@@ -12,15 +12,22 @@ import {
 import { api } from '@/api'
 import { serverTime, useSecondClock } from '@/elapsed'
 import { useI18n } from '@/i18n'
-import type { UpdateProgress, UpdateStatus } from '@/types'
+import type { ServiceConfig, UpdateProgress, UpdateStatus } from '@/types'
 import UiIcon from '@/components/UiIcon.vue'
+import UiSwitch from '@/components/UiSwitch.vue'
 
 const props = defineProps<{
   status: UpdateStatus | null
   activeRequests: number
   restartStalled: boolean
+  config: ServiceConfig | null
 }>()
-const emit = defineEmits<{ status: [UpdateStatus]; restarting: [] }>()
+const emit = defineEmits<{
+  status: [UpdateStatus]
+  restarting: []
+  saved: [config: ServiceConfig]
+  notice: [message: string, type: 'success' | 'error']
+}>()
 const { t, locale, errorText, logText } = useI18n()
 const checking = ref(false)
 const confirming = ref(false)
@@ -134,6 +141,34 @@ async function install(): Promise<void> {
   }
   phase.value = 'restarting'
   emit('restarting')
+}
+
+// autoUpdateSupported 表示当前运行方式可以自动更新；状态未读到时按支持处理，避免开关闪烁为禁用
+const autoUpdateSupported = computed(() => props.status?.auto_update_supported ?? true)
+// autoUpdate 是开关显示的 AUTO_UPDATE，保存期间先显示目标值
+const savingAutoUpdate = ref<boolean | null>(null)
+const autoUpdate = computed({
+  get: () => savingAutoUpdate.value ?? props.config?.auto_update ?? false,
+  set: (value: boolean) => void saveAutoUpdate(value),
+})
+
+// saveAutoUpdate 保存 AUTO_UPDATE，服务端立即生效，无需重启
+async function saveAutoUpdate(value: boolean): Promise<void> {
+  if (props.config === null || savingAutoUpdate.value !== null) return
+  savingAutoUpdate.value = value
+  try {
+    const saved = await api.saveConfig({ ...props.config, auto_update: value })
+    emit('saved', saved)
+    emit(
+      'notice',
+      t(saved.auto_update ? 'version.autoUpdateOn' : 'version.autoUpdateOff'),
+      'success',
+    )
+  } catch (reason) {
+    emit('notice', errorText(reason), 'error')
+  } finally {
+    savingAutoUpdate.value = null
+  }
 }
 
 // checkMessage 是检查更新失败的原因：限流时为写给用户的说明，其余为服务端给出的原因
@@ -302,6 +337,26 @@ onDeactivated(() => {
               {{ t('common.cancel') }}
             </button>
           </div>
+        </div>
+
+        <div v-if="status" class="mt-4 flex items-start gap-3 border-t border-line pt-4">
+          <div class="min-w-0 flex-1">
+            <label for="version-auto-update" class="text-sm font-medium text-gray-200">
+              {{ t('version.autoUpdate') }}
+            </label>
+            <p class="mt-1 text-xs leading-5 text-gray-500">
+              {{
+                autoUpdateSupported
+                  ? t('version.autoUpdateHelp')
+                  : t('version.autoUpdateUnsupported')
+              }}
+            </p>
+          </div>
+          <UiSwitch
+            id="version-auto-update"
+            v-model="autoUpdate"
+            :disabled="config === null || savingAutoUpdate !== null || !autoUpdateSupported"
+          />
         </div>
 
         <div v-if="status?.mode === 'container'" class="mt-4 text-sm text-gray-400">

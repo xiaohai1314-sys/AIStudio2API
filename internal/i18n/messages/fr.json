@@ -1543,5 +1543,11 @@
   "读取账户历史使用记录失败": "Échec de la lecture de l’historique d’utilisation des comptes",
   "模型 %s 需要 %s，本次请求可用的账户 %s 都不具备": "Le modèle {0} nécessite {1}, que ne possèdent pas les comptes disponibles pour cette requête ({2})",
   "模型 %s 需要以下任一权益，本次请求可用的账户 %s 都不具备：%s": "Le modèle {0} nécessite l'un de ces droits, que ne possèdent pas les comptes disponibles pour cette requête ({1}) : {2}",
-  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Le modèle Interaction contents[{0}] n'accepte pas l'étape d'outil côté serveur {1}"
+  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Le modèle Interaction contents[{0}] n'accepte pas l'étape d'outil côté serveur {1}",
+  "自动更新": "Mise à jour automatique",
+  "当前运行方式不支持自动更新": "Le mode d'exécution actuel ne prend pas en charge les mises à jour automatiques",
+  "发现新版本，等待服务空闲后安装": "Nouvelle version trouvée ; elle sera installée dès que le service sera inactif",
+  "服务空闲，开始安装新版本": "Service inactif, installation de la nouvelle version",
+  "自动更新失败，1 小时后再试": "Échec de la mise à jour automatique ; nouvel essai dans 1 heure",
+  "服务持续繁忙超过 30 分钟，继续等待空闲后再安装": "Le service est occupé depuis plus de 30 minutes ; attente d'un moment d'inactivité avant l'installation"
 }
