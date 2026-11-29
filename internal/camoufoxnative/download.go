@@ -28,16 +28,15 @@ const camoufoxRelease = "158.0.1-clock.2"
 // 152 时代的 1 GiB 上限已装不下，提到 2 GiB。
 const maxCamoufoxArchiveBytes int64 = 2 << 30
 
-// camoufoxArchiveSHA256 来自 daijro/camoufox v158.0.1-beta.41 的 GitHub Release API assets[].digest。
+// camoufoxArchiveSHA256 来自 Mag1cFall/camoufox v158.0.1-clock.2 的 GitHub Release API assets[].digest（发布于 2026-11-18）。
 // 该摘要由 GitHub 在资产上传时计算，可固定已发布字节；它不是发布者另行签名的校验清单。
-// 新版本必须先固定每个受支持资产的官方 SHA-256；缺少摘要时拒绝下载和安装。
+// 新版本必须先固定每个受支持资产的官方 SHA-256；缺少摘要时拒绝下载和安装。clock.2 没有 win.i686 发行包。
 var camoufoxArchiveSHA256 = map[string]string{
-	"camoufox-158.0.1-beta.41-lin.arm64.zip":  "60e25f6eb95e13d9ec655bc02913d51057e669cb31542e6ace9d2190ab5380af",
-	"camoufox-158.0.1-beta.41-lin.x86_64.zip": "3f2eb1d0451fa58e45e43e55f5e6181565069791ae60c0574f0ceb1f01341c33",
-	"camoufox-158.0.1-beta.41-mac.arm64.zip":  "9038f86d666c9780b6fff199d488737b8596c01f24e3e517845a0ecfb0cf8add",
-	"camoufox-158.0.1-beta.41-mac.x86_64.zip": "1afd6caa1e82caa41a4f56d8519f673e36b0835700b1c9c904e78a84c5711f3a",
-	"camoufox-158.0.1-beta.41-win.i686.zip":   "5c6b4e57764ff6caa568c6ce77a01c03c7ad5da560c3e22097def2c28235f09d",
-	"camoufox-158.0.1-beta.41-win.x86_64.zip": "2644bd14f1cc345c768f6a70b576bcc87eb3d0bf0df54856d6fe0bbc3027515f",
+	"camoufox-158.0.1-clock.2-lin.arm64.zip":  "61264828a59e72b5b032ac266f27bb5fa9e70d61e2b5b278e137d6527eb2d2b8",
+	"camoufox-158.0.1-clock.2-lin.x86_64.zip": "950f305a0750083505752c3d0b5d78f93f83b04908a38dc740087f4610161f29",
+	"camoufox-158.0.1-clock.2-mac.arm64.zip":  "a6b808cf2e642c7f2dfb3084148207873aee7afeddb5185ebc3409b2424e83ce",
+	"camoufox-158.0.1-clock.2-mac.x86_64.zip": "70c0b8970465d0f1d05856d22e7b75e62a2f0747747de6a85568ea17aa397a84",
+	"camoufox-158.0.1-clock.2-win.x86_64.zip": "59503c99f3360926afc22e64778f4aef93710603f0232858c62b5903f654377e",
 }
 
 // downloadStallTimeout 是下载连续收不到数据即判定中断的时长
@@ -234,7 +233,7 @@ func installCamoufox(ctx context.Context, executableName string, proxy string) (
 		return "", fmt.Errorf("创建 Camoufox 目录: %w", err)
 	}
 	archivePath := filepath.Join(filepath.Dir(root), asset+".part")
-	address := fmt.Sprintf("https://github.com/daijro/camoufox/releases/download/v%s/%s", camoufoxRelease, asset)
+	address := fmt.Sprintf("https://github.com/Mag1cFall/camoufox/releases/download/v%s/%s", camoufoxRelease, asset)
 	if err := installCamoufoxArchive(ctx, root, archivePath, executableName, address, proxy, expected); err != nil {
 		if ctx.Err() != nil {
 			return "", err
