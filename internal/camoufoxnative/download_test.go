@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -63,13 +64,9 @@ func TestInstallCamoufoxArchiveDownloadFailureIncludesRecoveryInstructions(t *te
 }
 
 func TestCamoufoxArchiveChecksumsCoverReleaseAssets(t *testing.T) {
-	assets := []string{
-		"camoufox-158.0.1-beta.41-lin.arm64.zip",
-		"camoufox-158.0.1-beta.41-lin.x86_64.zip",
-		"camoufox-158.0.1-beta.41-mac.arm64.zip",
-		"camoufox-158.0.1-beta.41-mac.x86_64.zip",
-		"camoufox-158.0.1-beta.41-win.i686.zip",
-		"camoufox-158.0.1-beta.41-win.x86_64.zip",
+	assets := []string{}
+	for _, suffix := range []string{"lin.arm64", "lin.x86_64", "mac.arm64", "mac.x86_64", "win.x86_64"} {
+		assets = append(assets, fmt.Sprintf("camoufox-%s-%s.zip", camoufoxRelease, suffix))
 	}
 	if len(camoufoxArchiveSHA256) != len(assets) {
 		t.Fatalf("checksum entries = %d, want %d release assets", len(camoufoxArchiveSHA256), len(assets))
@@ -85,7 +82,7 @@ func TestCamoufoxArchiveChecksumsCoverReleaseAssets(t *testing.T) {
 			t.Errorf("%s has invalid SHA-256 %q", asset, digest)
 		}
 	}
-	if _, err := camoufoxArchiveChecksum("camoufox-158.0.1-beta.41-lin.i686.zip"); err == nil {
+	if _, err := camoufoxArchiveChecksum(fmt.Sprintf("camoufox-%s-win.i686.zip", camoufoxRelease)); err == nil {
 		t.Fatal("asset without an official pinned digest was accepted")
 	}
 }
