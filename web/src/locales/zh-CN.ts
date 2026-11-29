@@ -84,6 +84,12 @@ export const messages = {
   'version.container': '容器部署随镜像更新，在 docker-compose.yml 所在目录执行：',
   'version.development': '源码构建的版本，拉取代码后重新构建即可更新',
   'version.managed': '更新由 {name} 管理，通过 {name} 升级',
+  'version.autoUpdate': '自动更新',
+  'version.autoUpdateHelp':
+    '每小时检查一次正式版本，发现新版本后等到没有进行中的请求时自动下载、校验并重启，不会中断请求',
+  'version.autoUpdateUnsupported': '当前运行方式不支持自动更新，需按上方说明手动更新',
+  'version.autoUpdateOn': '已开启自动更新',
+  'version.autoUpdateOff': '已关闭自动更新',
   'window.minimise': '最小化',
   'window.maximise': '最大化',
   'window.restore': '还原',

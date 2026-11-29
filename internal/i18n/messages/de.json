@@ -1543,5 +1543,11 @@
   "读取账户历史使用记录失败": "Lesen des Kontonutzungsverlaufs fehlgeschlagen",
   "模型 %s 需要 %s，本次请求可用的账户 %s 都不具备": "Modell {0} erfordert {1}, die für diese Anfrage verfügbaren Konten ({2}) verfügen nicht darüber",
   "模型 %s 需要以下任一权益，本次请求可用的账户 %s 都不具备：%s": "Modell {0} erfordert eine dieser Berechtigungen, die für diese Anfrage verfügbaren Konten ({1}) verfügen nicht darüber: {2}",
-  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Interaction-Modell contents[{0}] akzeptiert keinen serverseitigen Tool-Schritt {1}"
+  "Interaction 模型的 contents[%d] 不接受服务端工具步骤 %s": "Interaction-Modell contents[{0}] akzeptiert keinen serverseitigen Tool-Schritt {1}",
+  "自动更新": "Automatisches Update",
+  "当前运行方式不支持自动更新": "Die aktuelle Ausführungsart unterstützt keine automatischen Updates",
+  "发现新版本，等待服务空闲后安装": "Neue Version gefunden; sie wird installiert, sobald der Dienst im Leerlauf ist",
+  "服务空闲，开始安装新版本": "Dienst im Leerlauf, neue Version wird installiert",
+  "自动更新失败，1 小时后再试": "Automatisches Update fehlgeschlagen; neuer Versuch in 1 Stunde",
+  "服务持续繁忙超过 30 分钟，继续等待空闲后再安装": "Der Dienst ist seit über 30 Minuten ausgelastet; Installation wartet weiter auf Leerlauf"
 }

@@ -185,6 +185,8 @@ func runService(ctx context.Context, cancel func(), cfg config.Config, options c
 			}
 		}()
 		go reclaimFreePages(ctx, logService, prompts, states)
+		autoUpdate := newAutoUpdater(updater, manager.autoUpdate.Load, manager.requests.count)
+		paniclog.Go("app.go:autoUpdate", func() { autoUpdate.run(ctx) })
 	})
 	if started {
 		cancel()

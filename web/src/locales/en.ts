@@ -93,6 +93,13 @@ export const messages: Record<TranslationKey, string> = {
     'Container deployments update with the image. Run this in the directory with docker-compose.yml:',
   'version.development': 'This is a source build. Pull the latest code and rebuild to update.',
   'version.managed': 'Updates are managed by {name}. Upgrade through {name}.',
+  'version.autoUpdate': 'Automatic updates',
+  'version.autoUpdateHelp':
+    'Checks for a stable release every hour and, once no requests are in progress, downloads, verifies and restarts into it without interrupting requests',
+  'version.autoUpdateUnsupported':
+    'Automatic updates are not available for this installation; update manually as described above',
+  'version.autoUpdateOn': 'Automatic updates turned on',
+  'version.autoUpdateOff': 'Automatic updates turned off',
   'window.minimise': 'Minimize',
   'window.maximise': 'Maximize',
   'window.restore': 'Restore',

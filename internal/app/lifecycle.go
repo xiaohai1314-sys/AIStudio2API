@@ -147,6 +147,8 @@ type runtimeManager struct {
 	prompts        *promptdb.Store
 	states         api.StateStore
 	logs           *logOutput
+	// autoUpdate 是已保存的 AUTO_UPDATE，保存配置后立即替换，自动更新循环每次检查时读取
+	autoUpdate atomic.Bool
 }
 
 // newRuntimeManager 创建进程级管理器与初始生成服务
@@ -169,6 +171,7 @@ func newRuntimeManager(
 	generation.service.SetAPIKeyAccounts(apiKeyAccounts(cfg.ProxyAPIKey, cfg.APIKeyAccounts))
 	manager.setAPIKey(cfg.ProxyAPIKey)
 	manager.setEgressProxy(cfg.Proxy)
+	manager.autoUpdate.Store(cfg.AutoUpdate)
 	manager.settings.Store(requestSettingsOf(cfg))
 	manager.current = generation
 	manager.wireAccounts(generation)
@@ -839,6 +842,7 @@ func configFromDTO(value api.RuntimeConfig) config.Config {
 	requestTimeout, _ := time.ParseDuration(value.RequestTimeout)
 	return config.Config{
 		AutoStart:              value.AutoStart,
+		AutoUpdate:             value.AutoUpdate,
 		HideDockIcon:           value.HideDockIcon,
 		RequestBodyLog:         value.RequestBodyLog,
 		LogFile:                value.LogFile,
@@ -912,6 +916,7 @@ func (manager *runtimeManager) UpdateRuntimeConfig(ctx context.Context, value ap
 	manager.overrides.Apply(&saved)
 	manager.setAPIKey(saved.ProxyAPIKey)
 	manager.setEgressProxy(saved.Proxy)
+	manager.autoUpdate.Store(saved.AutoUpdate)
 	manager.activeManagement.ProxyAPIKey = saved.ProxyAPIKey
 	manager.activeManagement.AdminAuthEnabled = saved.AdminAuthEnabled
 	manager.activeManagement.AdminUsername = saved.AdminUsername

@@ -281,6 +281,8 @@ export interface UpdateStatus {
   // retry_at 是检查失败后服务端预计恢复并重新检查的时刻，只在 error 非空时出现
   retry_at?: string
   updating: boolean
+  // auto_update_supported 表示当前运行方式可以无人值守地自动更新（AUTO_UPDATE）
+  auto_update_supported: boolean
   progress?: UpdateProgress
   // log_dir 是服务日志目录的绝对路径
   log_dir: string
@@ -482,6 +484,7 @@ export interface PathListing {
 
 export interface ServiceConfig {
   auto_start: boolean
+  auto_update: boolean
   hide_dock_icon: boolean
   request_body_log: boolean
   log_file: boolean

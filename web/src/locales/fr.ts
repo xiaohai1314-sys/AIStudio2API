@@ -96,6 +96,13 @@ export const messages: Record<TranslationKey, string> = {
   'version.development':
     'Version compilée depuis les sources. Récupérez le dernier code et recompilez pour mettre à jour.',
   'version.managed': 'Les mises à jour sont gérées par {name}. Mettez à jour via {name}.',
+  'version.autoUpdate': 'Mises à jour automatiques',
+  'version.autoUpdateHelp':
+    "Vérifie chaque heure la présence d'une version stable et, dès qu'aucune requête n'est en cours, la télécharge, la vérifie et redémarre, sans interrompre les requêtes",
+  'version.autoUpdateUnsupported':
+    'Les mises à jour automatiques ne sont pas disponibles pour cette installation ; mettez à jour manuellement comme indiqué ci-dessus',
+  'version.autoUpdateOn': 'Mises à jour automatiques activées',
+  'version.autoUpdateOff': 'Mises à jour automatiques désactivées',
   'window.minimise': 'Réduire',
   'window.maximise': 'Agrandir',
   'window.restore': 'Restaurer',

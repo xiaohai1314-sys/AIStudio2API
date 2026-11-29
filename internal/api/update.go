@@ -14,20 +14,22 @@ type UpdateService interface {
 
 // UpdateStatus 表示当前版本与 GitHub 最新发行版本
 type UpdateStatus struct {
-	Current     string          `json:"current"`
-	Latest      string          `json:"latest,omitempty"`
-	Available   bool            `json:"available"`
-	Mode        string          `json:"mode"`
-	ManagedBy   string          `json:"managed_by,omitempty"`
-	Notes       string          `json:"notes,omitempty"`
-	URL         string          `json:"url,omitempty"`
-	PublishedAt time.Time       `json:"published_at,omitzero"`
-	CheckedAt   time.Time       `json:"checked_at,omitzero"`
-	Error       string          `json:"error,omitempty"`
-	ErrorKind   string          `json:"error_kind,omitempty"` // 限流时为 "rate_limited"，其余错误省略
-	RetryAt     time.Time       `json:"retry_at,omitzero"`
-	Updating    bool            `json:"updating"`
-	Progress    *UpdateProgress `json:"progress,omitempty"`
+	Current     string    `json:"current"`
+	Latest      string    `json:"latest,omitempty"`
+	Available   bool      `json:"available"`
+	Mode        string    `json:"mode"`
+	ManagedBy   string    `json:"managed_by,omitempty"`
+	Notes       string    `json:"notes,omitempty"`
+	URL         string    `json:"url,omitempty"`
+	PublishedAt time.Time `json:"published_at,omitzero"`
+	CheckedAt   time.Time `json:"checked_at,omitzero"`
+	Error       string    `json:"error,omitempty"`
+	ErrorKind   string    `json:"error_kind,omitempty"` // 限流时为 "rate_limited"，其余错误省略
+	RetryAt     time.Time `json:"retry_at,omitzero"`
+	Updating    bool      `json:"updating"`
+	// AutoUpdateSupported 表示当前运行方式可以无人值守地自动更新（AUTO_UPDATE）
+	AutoUpdateSupported bool            `json:"auto_update_supported"`
+	Progress            *UpdateProgress `json:"progress,omitempty"`
 	// LogDir 是服务日志目录的绝对路径
 	LogDir string `json:"log_dir"`
 }

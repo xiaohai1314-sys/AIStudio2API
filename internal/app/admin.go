@@ -1880,6 +1880,7 @@ func (admin *runtimeAdmin) UpdateRuntimeConfig(_ context.Context, value api.Runt
 	}
 	cfg := saved
 	cfg.AutoStart = value.AutoStart
+	cfg.AutoUpdate = value.AutoUpdate
 	cfg.HideDockIcon = value.HideDockIcon
 	cfg.RequestBodyLog = value.RequestBodyLog
 	cfg.AdminAuthEnabled = value.AdminAuthEnabled
@@ -2268,6 +2269,7 @@ func buildVersion() string {
 func runtimeConfigDTO(cfg config.Config) api.RuntimeConfig {
 	return api.RuntimeConfig{
 		AutoStart:      cfg.AutoStart,
+		AutoUpdate:     cfg.AutoUpdate,
 		HideDockIcon:   cfg.HideDockIcon,
 		RequestBodyLog: cfg.RequestBodyLog,
 		LogFile:        cfg.LogFile, LogMaxTotalMB: cfg.LogMaxTotalMB,

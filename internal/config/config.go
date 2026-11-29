@@ -78,6 +78,7 @@ var configKeys = [...]string{
 	"MEDIA_OUTPUT",
 	"MEDIA_BASE_URL",
 	"AUTO_START",
+	"AUTO_UPDATE",
 	"HIDE_DOCK_ICON",
 	"REQUEST_BODY_LOG",
 	"AUTH_FAILURE_PAUSE",
@@ -168,6 +169,7 @@ const DefaultContinuationPrompt = "Continue the assistant response after the fol
 // Config 保存服务的全局配置
 type Config struct {
 	AutoStart          bool
+	AutoUpdate         bool
 	HideDockIcon       bool
 	RequestBodyLog     bool
 	AuthFailurePause   bool
@@ -325,6 +327,7 @@ func invalidValue(key, value string, err error) InvalidValue {
 // configSetters 把每个配置键的文本值解析到 Config
 var configSetters = map[string]func(*Config, string) error{
 	"AUTO_START":                boolSetter("AUTO_START", func(c *Config) *bool { return &c.AutoStart }),
+	"AUTO_UPDATE":               boolSetter("AUTO_UPDATE", func(c *Config) *bool { return &c.AutoUpdate }),
 	"REQUEST_BODY_LOG":          boolSetter("REQUEST_BODY_LOG", func(c *Config) *bool { return &c.RequestBodyLog }),
 	"AUTH_FAILURE_PAUSE":        boolSetter("AUTH_FAILURE_PAUSE", func(c *Config) *bool { return &c.AuthFailurePause }),
 	"LOG_FILE":                  boolSetter("LOG_FILE", func(c *Config) *bool { return &c.LogFile }),
@@ -800,6 +803,7 @@ func (c Config) KeepEnvironment(saved Config) Config {
 func (c Config) envValues() map[string]string {
 	return map[string]string{
 		"AUTO_START":                strconv.FormatBool(c.AutoStart),
+		"AUTO_UPDATE":               strconv.FormatBool(c.AutoUpdate),
 		"REQUEST_BODY_LOG":          strconv.FormatBool(c.RequestBodyLog),
 		"AUTH_FAILURE_PAUSE":        strconv.FormatBool(c.AuthFailurePause),
 		"LOG_FILE":                  strconv.FormatBool(c.LogFile),

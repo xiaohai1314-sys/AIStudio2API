@@ -95,6 +95,13 @@ export const messages: Record<TranslationKey, string> = {
   'version.development':
     'Aus dem Quellcode gebaute Version. Neuesten Code holen und neu bauen, um zu aktualisieren.',
   'version.managed': 'Updates werden von {name} verwaltet. Über {name} aktualisieren.',
+  'version.autoUpdate': 'Automatische Updates',
+  'version.autoUpdateHelp':
+    'Prüft stündlich auf eine stabile Version und lädt sie, sobald keine Anfragen laufen, herunter, prüft sie und startet neu, ohne Anfragen zu unterbrechen',
+  'version.autoUpdateUnsupported':
+    'Automatische Updates sind für diese Installation nicht verfügbar; aktualisiere manuell wie oben beschrieben',
+  'version.autoUpdateOn': 'Automatische Updates aktiviert',
+  'version.autoUpdateOff': 'Automatische Updates deaktiviert',
   'window.minimise': 'Minimieren',
   'window.maximise': 'Maximieren',
   'window.restore': 'Wiederherstellen',
