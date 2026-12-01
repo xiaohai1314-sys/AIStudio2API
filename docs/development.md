@@ -9,7 +9,7 @@ AIStudio2API 使用 Go 直接调用 Google AI Studio 的 MakerSuite 私有协议
 | 场景 | 必需组件 | 说明 |
 | --- | --- | --- |
 | Release 运行 | `aistudio2api` | 需要时在后台自动下载 Camoufox，不需要 Python、Node.js 或 Playwright |
-| 源码运行 | Go 1.27.3+、Node.js 22.18+、24.11+ 或 26+、配套 npm | Node.js 只用于构建 Vue 管理端 |
+| 源码运行 | Go 1.27.4+、Node.js 22.18+、24.11+ 或 26+、配套 npm | Node.js 只用于构建 Vue 管理端 |
 | Windows Chrome 导入 | Windows amd64、稳定版 Chrome | Go 程序直接读取本机 Profile 的 OAuth/DBSC 材料 |
 
 Windows 用户解压发布包后双击 `aistudio2api.exe`。程序启动后自动打开管理页面，生成服务初始保持停止；账户登录、日志查看和生成服务启停均在该页面完成。
@@ -336,7 +336,7 @@ Camoufox 运行中与服务的 WebDriver BiDi 连接断开时，服务最多等 
 
 ## 3. 配置、账户和持久状态
 
-程序从当前目录读取可选的 `.env`，进程环境变量覆盖同名配置，这些项在设置页中显示为由环境变量决定、不可修改。管理端保存设置时 `.env` 写入 WAA 后端与其余和默认值不同的项；取值无效的项按默认值运行，管理页面顶部与服务日志列出这些项与原值：
+程序从当前目录读取可选的 `.env`，进程环境变量覆盖同名配置，这些项在设置页中显示为由环境变量决定、不可修改。管理端保存设置时 `.env` 只写入与默认值不同的项；取值无效的项按默认值运行，管理页面顶部与服务日志列出这些项与原值：
 
 | 变量 | 作用 | 默认值 |
 | --- | --- | --- |
@@ -367,29 +367,32 @@ Camoufox 运行中与服务的 WebDriver BiDi 连接断开时，服务最多等 
 | `MAX_ACTIVE_WORKERS` | 活动 Worker 容量上限 | `20`，Camoufox 后端 `10` |
 | `WARM_STARTUP_CONCURRENCY` | 同时冷启动的 Camoufox Worker 数 | `5` |
 | `PER_ACCOUNT_CONCURRENCY` | 单账号同时执行的请求数 | `2` |
-| `ROUTING_STRATEGY` | 账户轮询 `round-robin` 或粘性优先 `fill-first` | `round-robin` |
-| `ACCOUNT_ORDER` | 逗号分隔的账户 ID，`fill-first` 依次使用并按此顺序预热，未列出的账户排在后面并按 ID 排序；保存后立即生效 | 空 |
-| `MAX_ACCOUNT_SWITCHES` | 一个请求因上游 401、403、404、5xx、连接断开等非额度失败换号的次数上限，`0` 为不换号；额度失败不计入；保存后立即生效 | `3` |
-| `UPSTREAM_CHANNELS` | 生成请求的上游通道 `playground`、`build`（旧通道，上游已停用其生成），逗号分隔 | `playground` |
-| `MODEL_MAPPING` | 逗号分隔，每项以最后一个 `:` 分成别名与模型 ID；保存后立即生效 | 空 |
-| `MODEL_CHANNELS` | 逗号分隔，每项以最后一个 `:` 分成模型 ID 与通道 `playground` 或 `build`；保存后立即生效 | 空 |
-| `MODEL_ACCOUNTS` | 逗号分隔，每项以最后一个 `:` 分成模型 ID 与以 `\|` 分隔的账户 ID，该模型的自动选号只在这些账户中进行并与 `API_KEY_ACCOUNTS` 取交集，指定账户与绑定文件的请求不受限，未列出的模型可用全部账户；保存后立即生效 | 空 |
-| `BUILD_NATIVE_NONSTREAM` | 启用 Build 通道时非流式请求优先选择 Build 原生单次调用 | `true` |
-| `NONSTREAM_KEEPALIVE` | 默认关闭，非流式响应保持真实 HTTP 状态。显式设为 true 时，等待超过 10 秒先提交 200 并每 10 秒写一个换行；此后的 429 或认证失败只出现在正文和访问日志里 | `false` |
-| `FAKE_STREAM` | 流式请求按非流式取得完整结果后再以流式输出 | `false` |
-| `YOUTUBE_LINKS` | 用户消息文本中的 YouTube 链接作为视频外部媒体发送 | `false` |
-| `STRIP_THOUGHT_SIGNATURES` | 发往上游前去掉对话历史中的思考签名，函数调用带 `skip_thought_signature_validator`；保存后停止再启动生成服务生效 | `false` |
-| `SEARCH_MODEL_ALIASES` | 为支持搜索的模型提供 `-search` 型号，使用该型号时启用 Google 搜索；保存后立即作用于新请求 | `true` |
-| `DISCOVER_HIDDEN_MODELS` | 同步账户模型目录时读取账户页面载入的官网前端主程序，找出推荐模型页指向、`ListModels` 没有列出的模型，经上游 `CountTokens` 确认可用后加入该账户目录，条目复制自同类已列出的推荐模型、ID 与名称为模型 ID 并带 `hidden: true`；被 `ListModels` 列出后使用官方条目；保存后停止再启动生成服务生效 | `false` |
-| `GOOGLE_SEARCH` | 为 OpenAI、Anthropic、Gemini 与 Interactions 的生成请求启用 Google 搜索，包含普通型号与携带函数工具的请求；保存后立即作用于新请求 | `false` |
-| `CONTINUATION_REWRITE` | 以 assistant 轮结尾的请求在不支持原生续写的模型上改写为续写请求，规则见 [协议规范](protocol.md)；保存后停止再启动生成服务生效 | `true` |
-| `CONTINUATION_PROMPT` | 改写时与末尾 assistant 正文一起写入系统指令的续写提示词；键存在且为空时末尾 assistant 正文作为最后一轮 user；保存后停止再启动生成服务生效 | 内置英文续写句 |
-| `FIRST_EVENT_HEDGE` | 首字超时备用请求：`off`、`auto`（各模型与通道近 24 小时原请求首字等待的 p95）或正整数秒 | `off` |
-| `FIRST_EVENT_HEDGE_MODELS` | 发起备用请求的模型 ID，逗号分隔 | `gemini-4-argon` |
-| `FIRST_EVENT_TIMEOUT` | 单次尝试从取得账户起等待首个上游事件的最长时间，到时取消并换号：`off` 或正整数秒 | `off` |
-| `WAA_BACKEND` | WAA 后端 `spidermonkey` 或 `camoufox`，其他取值按 `spidermonkey`；未设置时，启动时按 `auth/` 确定后写入 `.env`：已有账户而没有 `.waa-interpreters` 时为 `camoufox`，否则为 `spidermonkey` | `spidermonkey` |
-| `MEDIA_OUTPUT` | Chat Completions 与 Messages 正文中生成媒体的引用方式 `inline` 或 `url` | `inline` |
-| `MEDIA_BASE_URL` | 媒体 URL 的服务地址，`http` 或 `https`；留空时取请求的协议与 Host | 空 |
+| `ROUTING_STRATEGY` | 账户选择策略 | `round-robin` |
+| `ACCOUNT_ORDER` | `fill-first` 的账户顺序 | 空 |
+| `MAX_ACCOUNT_SWITCHES` | 非额度失败的换号次数上限 | `3` |
+| `UPSTREAM_CHANNELS` | 生成请求的上游通道 | `playground` |
+| `MODEL_MAPPING` | 模型别名映射 | 空 |
+| `MODEL_CHANNELS` | 按模型指定上游通道 | 空 |
+| `MODEL_ACCOUNTS` | 按模型限定可用账户 | 空 |
+| `HIDE_MODELS` | 不在 API 中显示的模型 | 空 |
+| `GENERATE_CONTENT_ACCOUNTS` | 迁移模型改走 GenerateContent 的账户 | 空 |
+| `BUILD_NATIVE_NONSTREAM` | Build 非流式优先原生单次调用 | `true` |
+| `BUILD_CHAT_MODELS` | 提供 `-build` 对话模型 | `true` |
+| `NONSTREAM_KEEPALIVE` | 非流式请求保活（本 fork 默认关闭，保留真实 HTTP 状态） | `false` |
+| `FAKE_STREAM` | 假流式输出 | `false` |
+| `YOUTUBE_LINKS` | YouTube 链接作为视频发送 | `false` |
+| `STRIP_THOUGHT_SIGNATURES` | 去掉历史中的思考签名 | `false` |
+| `SEARCH_MODEL_ALIASES` | 提供 `-search` 型号 | `true` |
+| `DISCOVER_HIDDEN_MODELS` | 探测官网隐藏模型 | `false` |
+| `GOOGLE_SEARCH` | 全模型启用 Google 搜索 | `false` |
+| `CONTINUATION_REWRITE` | 末尾 assistant 轮改写为续写 | `true` |
+| `CONTINUATION_PROMPT` | 续写提示词 | 内置英文续写句 |
+| `FIRST_EVENT_HEDGE` | 首字超时备用请求阈值 | `off` |
+| `FIRST_EVENT_HEDGE_MODELS` | 发起备用请求的模型 | `gemini-4-argon` |
+| `FIRST_EVENT_TIMEOUT` | 单次尝试首字超时换号阈值 | `off` |
+| `WAA_BACKEND` | WAA 后端 | `spidermonkey` |
+| `MEDIA_OUTPUT` | 生成媒体的引用方式 | `inline` |
+| `MEDIA_BASE_URL` | 媒体 URL 的服务地址 | 空 |
 
 各变量的取值与生效时机：
 
@@ -414,7 +417,10 @@ Camoufox 运行中与服务的 WebDriver BiDi 连接断开时，服务最多等 
 - `MODEL_MAPPING`：逗号分隔，每项以最后一个 `:` 分成别名与模型 ID；保存后立即生效
 - `MODEL_CHANNELS`：逗号分隔，每项以最后一个 `:` 分成模型 ID 与通道 `playground` 或 `build`；保存后立即生效
 - `MODEL_ACCOUNTS`：逗号分隔，每项以最后一个 `:` 分成模型 ID 与以 `|` 分隔的账户 ID，该模型的自动选号只在这些账户中进行并与 `API_KEY_ACCOUNTS` 取交集；指定账户与绑定文件的请求不受此限制；未列出的模型可用全部账户；保存后立即生效
+- `HIDE_MODELS`：逗号分隔的模型 ID，可带 `models/` 前缀；公开目录去掉这些模型与指向它们的 `MODEL_MAPPING` 别名，生成、计数、embedding、Live、视频与转录请求解析别名与后缀后命中时返回 404；管理端目录照常列出；保存后立即生效
+- `GENERATE_CONTENT_ACCOUNTS`：逗号分隔的账户 ID；模型目录 field 79 为 kind `2` 且 background 为真（`interaction_model` 与 `interaction_task`）的模型在这些账户上改走 `GenerateContent`，其余模型与账户不变；保存后立即生效
 - `BUILD_NATIVE_NONSTREAM`：启用 Build 通道时，非流式请求优先选择 Build 原生单次调用
+- `BUILD_CHAT_MODELS`：为 `false` 时公开目录不列出 `-build` 条目，`-build` 模型的请求返回 404；管理端目录照常列出；保存后立即生效
 - `NONSTREAM_KEEPALIVE`：非流式请求等待结果期间每 10 秒写出一个换行
 - `FAKE_STREAM`：流式请求按非流式取得完整结果后再以流式输出
 - `YOUTUBE_LINKS`：用户消息文本中的 YouTube 链接作为视频外部媒体发送
@@ -427,7 +433,7 @@ Camoufox 运行中与服务的 WebDriver BiDi 连接断开时，服务最多等 
 - `FIRST_EVENT_HEDGE`：`off`、`auto`（各模型与通道近 24 小时原请求首字等待的 p95）或正整数秒
 - `FIRST_EVENT_HEDGE_MODELS`：模型 ID，逗号分隔
 - `FIRST_EVENT_TIMEOUT`：`off` 或正整数秒，每次尝试从取得账户起到首个语义事件的上限；保存后停止再启动生成服务生效
-- `WAA_BACKEND`：`spidermonkey` 或 `camoufox`，其他取值按 `spidermonkey`；未设置时，启动时按 `auth/` 确定后写入 `.env`：已有账户而没有 `.waa-interpreters` 时为 `camoufox`，否则为 `spidermonkey`
+- `WAA_BACKEND`：`spidermonkey` 或 `camoufox`
 - `MEDIA_OUTPUT`：Chat Completions 与 Messages 正文中生成媒体的引用方式，`inline` 或 `url`
 - `MEDIA_BASE_URL`：`http` 或 `https`；留空时取请求的协议与 Host
 

@@ -60,7 +60,7 @@ func (s *server) startChatChoices(ctx context.Context, request aistudio.Generate
 						panic(recovered)
 					}
 				}()
-				upstream, err := s.service.Generate(choices.ctx, choice)
+				upstream, err := s.generate(choices.ctx, choice)
 				source := upstream
 				if err == nil && stream {
 					source, _, err = awaitStreamStart(choices.ctx, upstream)

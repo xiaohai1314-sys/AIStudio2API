@@ -290,7 +290,7 @@ func runServer(ctx context.Context, cfg config.Config, manager *runtimeManager, 
 		ResponseModes: manager.responseModes, WaitLaunch: manager.WaitLaunch,
 		SearchSettings: manager.searchSettings, States: manager.states,
 		Lifecycle: ctx,
-		PickPath:  manager.pickPath,
+		PickPath:  manager.pickPath, VoicesDir: filepath.Join("runtime", "voices"),
 	})
 	server := &http.Server{
 		Handler:           rootHandler(apiHandler),
