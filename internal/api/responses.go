@@ -748,7 +748,7 @@ func (s *server) handleResponses(w http.ResponseWriter, r *http.Request) {
 	releaseMedia = prepared.releaseMedia
 	generateRequest := prepared.generate
 	generateRequest.Unary = !request.Stream || s.responseModes().FakeStream
-	events, err := s.service.Generate(r.Context(), generateRequest)
+	events, err := s.generate(r.Context(), generateRequest)
 	if err == nil && request.Stream {
 		events, _, err = awaitStreamStart(r.Context(), events)
 	}

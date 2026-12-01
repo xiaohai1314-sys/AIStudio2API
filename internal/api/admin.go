@@ -188,6 +188,8 @@ type AccessLog struct {
 	Generation             bool
 	Attempts               []RequestAttempt
 	Authorized             bool
+	// APIKey 是请求所用 API key 的标识，没有配置 key 时为空
+	APIKey string
 }
 
 // AdminAccountCounts 表示账户状态计数
@@ -237,6 +239,8 @@ type AdminAccount struct {
 	VerificationRequired bool `json:"verification_required,omitempty"`
 	// DeviceBoundSession 表示账户会话带 __Secure-1PSIDRTS 且缺少本地与远程续签材料，约 2 小时内失效
 	DeviceBoundSession bool `json:"device_bound_session,omitempty"`
+	// MigratedModels 是账户目录中被 Google 迁移到任务接口的模型 ID，没有时省略
+	MigratedModels []string `json:"migrated_models,omitempty"`
 }
 
 // AdminAccountRisk 是账户在一个时间窗口内命中的风控响应
@@ -460,6 +464,10 @@ type RuntimeConfig struct {
 	WAABackend                string               `json:"waa_backend"`
 	MediaOutput               string               `json:"media_output"`
 	MediaBaseURL              string               `json:"media_base_url"`
+	BuildChatModels           bool                 `json:"build_chat_models"`
+	HideModels                string               `json:"hide_models"`
+	GenerateContentAccounts   string               `json:"generate_content_accounts"`
+	SillyTavernAPIKeys        string               `json:"sillytavern_api_keys"`
 	Environment               []string             `json:"environment"`
 	Invalid                   []InvalidConfigValue `json:"invalid"`
 }

@@ -344,10 +344,7 @@ func (admin *runtimeAdmin) CreateAccount(ctx context.Context, input api.AccountC
 			if savedID == "" {
 				return false, nil
 			}
-			admin.requests.logStage(savedLabel, "INFO", api.LogStage{Name: "账户添加", Step: 3, Steps: 3}, "核对账户验证状态")
-			target, done := admin.accountCommit()
-			defer done()
-			return target.verifyAccountNow(checkCtx, savedID, updated)
+			return admin.checkAccountVerification(checkCtx, api.LogStage{Name: "账户添加", Step: 3, Steps: 3}, savedLabel, savedID, updated)
 		},
 		OnVerifyStep: func(step string) { reportAccountVerifyStep(ctx, step) },
 	})
@@ -1238,10 +1235,7 @@ func (admin *runtimeAdmin) LoginAccount(ctx context.Context, accountID string, v
 		return nil
 	}
 	request.CheckVerification = func(checkCtx context.Context, updated aistudio.StorageState) (bool, error) {
-		admin.requests.logStage(label, "INFO", api.LogStage{Name: "账户登录", Step: 3, Steps: 3}, "核对账户验证状态")
-		target, done := admin.accountCommit()
-		defer done()
-		return target.verifyAccountNow(checkCtx, accountID, updated)
+		return admin.checkAccountVerification(checkCtx, api.LogStage{Name: "账户登录", Step: 3, Steps: 3}, label, accountID, updated)
 	}
 	request.OnVerifyStep = func(step string) { reportAccountVerifyStep(ctx, step) }
 	result, err := admin.login.Login(ctx, request)
@@ -1316,10 +1310,7 @@ func (admin *runtimeAdmin) VerifyAccount(ctx context.Context, accountID string, 
 		Timezone:     account.Config.Timezone,
 		View:         view,
 		CheckVerification: func(checkCtx context.Context, updated aistudio.StorageState) (bool, error) {
-			admin.requests.logStage(label, "INFO", api.LogStage{Name: "账户验证", Step: 2, Steps: 2}, "核对账户验证状态")
-			target, done := admin.accountCommit()
-			defer done()
-			return target.verifyAccountNow(checkCtx, accountID, updated)
+			return admin.checkAccountVerification(checkCtx, api.LogStage{Name: "账户验证", Step: 2, Steps: 2}, label, accountID, updated)
 		},
 		OnVerifyStep: func(step string) { reportAccountVerifyStep(ctx, step) },
 	})
@@ -1348,6 +1339,18 @@ func reportAccountVerifyStep(ctx context.Context, step string) {
 	case "verify":
 		api.ReportTaskStep(ctx, api.TaskStepVerify)
 	}
+}
+
+// checkAccountVerification 执行一次账户验证状态核对，核对本身失败时写入 WARN 日志
+func (admin *runtimeAdmin) checkAccountVerification(checkCtx context.Context, stage api.LogStage, label string, accountID string, updated aistudio.StorageState) (bool, error) {
+	admin.requests.logStage(label, "INFO", stage, "核对账户验证状态")
+	target, done := admin.accountCommit()
+	defer done()
+	needVerify, err := target.verifyAccountNow(checkCtx, accountID, updated)
+	if err != nil && checkCtx.Err() == nil {
+		admin.requests.logStage(label, "WARN", stage, "账户验证核对失败", "error", err)
+	}
+	return needVerify, err
 }
 
 // verifiedAccount 在后台同步账户目录并核对一次验证状态，立即返回账户
@@ -1793,6 +1796,7 @@ func adminAccountDTO(status aistudio.AccountStatus) api.AdminAccount {
 		TransitionStep: string(status.TransitionStep), TransitionIndex: status.TransitionIndex, TransitionTotal: status.TransitionTotal,
 		VerificationRequired: status.VerificationRequired,
 		DeviceBoundSession:   status.DeviceBoundSession && !hasPairingRenewal(status.Directory),
+		MigratedModels:       status.MigratedModels,
 	}
 	if status.Transition != "" {
 		account.TransitionSince = &status.TransitionSince
@@ -1884,7 +1888,7 @@ func (admin *runtimeAdmin) UpdateRuntimeConfig(_ context.Context, value api.Runt
 	cfg.HideDockIcon = value.HideDockIcon
 	cfg.RequestBodyLog = value.RequestBodyLog
 	cfg.AdminAuthEnabled = value.AdminAuthEnabled
-	cfg.AdminUsername = value.AdminUsername
+	cfg.AdminUsername = strings.TrimSpace(value.AdminUsername)
 	cfg.AdminPassword = password
 	cfg.LogFile = value.LogFile
 	cfg.LogMaxTotalMB = value.LogMaxTotalMB
@@ -1939,6 +1943,10 @@ func (admin *runtimeAdmin) UpdateRuntimeConfig(_ context.Context, value api.Runt
 	cfg.WAABackend = value.WAABackend
 	cfg.MediaOutput = strings.ToLower(strings.TrimSpace(value.MediaOutput))
 	cfg.MediaBaseURL = strings.TrimSpace(value.MediaBaseURL)
+	cfg.BuildChatModels = value.BuildChatModels
+	cfg.HideModels = strings.TrimSpace(value.HideModels)
+	cfg.GenerateContentAccounts = strings.TrimSpace(value.GenerateContentAccounts)
+	cfg.SillyTavernAPIKeys = strings.TrimSpace(value.SillyTavernAPIKeys)
 	cfg = cfg.KeepEnvironment(saved)
 	if err := cfg.Validate(); err != nil {
 		return api.RuntimeConfig{}, invalidConfigError(err)
@@ -2307,6 +2315,8 @@ func runtimeConfigDTO(cfg config.Config) api.RuntimeConfig {
 		MediaBaseURL:           cfg.MediaBaseURL,
 		Environment:            append([]string{}, cfg.Environment...),
 		Invalid:                invalidConfigDTO(cfg.Invalid),
+		BuildChatModels:        cfg.BuildChatModels, HideModels: cfg.HideModels,
+		GenerateContentAccounts: cfg.GenerateContentAccounts, SillyTavernAPIKeys: cfg.SillyTavernAPIKeys,
 	}
 }
 
