@@ -68,6 +68,8 @@ export interface Account {
   device_bound_session?: boolean
   // migrated_models 是账户目录中被 Google 迁移到任务接口的模型 ID
   migrated_models?: string[]
+  // callable_models 是账户按选号的同一判定可以调用的模型 ID，不看账户的启用、状态与冷却
+  callable_models: string[]
 }
 
 export interface EnvironmentCheckResult {
@@ -421,6 +423,8 @@ export interface Model {
   capabilities?: Record<string, boolean>
   capability_options?: Record<string, string[]>
   voice_details?: VoiceDetail[]
+  // default_voice 是 Live 模型默认选中的音色，实时翻译模型默认不选
+  default_voice?: string
   languages?: Language[]
   access_modes?: number[]
   paid?: boolean
@@ -429,6 +433,8 @@ export interface Model {
   // agent_model 是 agent 默认使用的模型 ID
   agent_model?: string
   channels?: UpstreamChannel[]
+  // unavailable 是本服务调用不了模型的原因：只对付费 API key 开放，或上游没有提供任何方法；调用得了时没有
+  unavailable?: 'paid_api_key' | 'no_methods'
 }
 
 export type ThinkingLevel = 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH' | 'EXTRA_HIGH'
@@ -550,6 +556,7 @@ export interface ServiceConfig {
   media_output: 'inline' | 'url'
   media_base_url: string
   build_chat_models: boolean
+  build_chat_protocol: 'auto' | 'agency' | 'legacy'
   // hide_models 是逗号分隔、不在公开 API 中提供的目录模型 ID
   hide_models: string
   // generate_content_accounts 是逗号分隔、被迁移到任务接口的模型改走 GenerateContent 的账户 ID

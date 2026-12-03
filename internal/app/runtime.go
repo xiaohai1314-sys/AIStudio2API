@@ -124,6 +124,7 @@ func newRuntime(
 		Transport: transport, Workers: workers, SetupTimeout: cfg.InitTimeout,
 	})
 	refresher := newAuthRuntimeRefresher(workers, requests, globalProxy, cfg.AuthFailurePause)
+	refresher.store = store
 	workers.refresher = refresher
 	client := aistudio.NewClient(aistudio.ClientOptions{
 		Transport:         &authRetryTransport{transport: transport, refresher: refresher},
@@ -137,6 +138,7 @@ func newRuntime(
 	pooled := aistudio.NewPooledService(pool, client)
 	service := newTrackedService(lifecycle, pooled, pool, requests, workers, cfg.RequestTimeout, cfg.AuthFailurePause)
 	service.pooled = pooled
+	service.store = store
 	service.transport = transport
 	service.protected = protected
 	service.refresher = refresher
@@ -193,6 +195,7 @@ type trackedService struct {
 	service            aistudio.Service
 	catalog            modelCatalogService
 	pool               *aistudio.AccountPool
+	store              *aistudio.AccountStore
 	requests           *requestRegistry
 	workers            *accountWorkerManager
 	state              atomic.Int32
@@ -359,6 +362,7 @@ func (service *trackedService) ApplyHotConfig(cfg config.Config) {
 	if service.pooled != nil {
 		service.pooled.SetRequestOptions(aistudio.RequestOptions{
 			BuildNativeNonstream:   cfg.BuildNativeNonstream,
+			BuildChatProtocol:      cfg.BuildChatProtocol,
 			YouTubeLinks:           cfg.YouTubeLinks,
 			DiscoverHiddenModels:   cfg.DiscoverHiddenModels,
 			StripThoughtSignatures: cfg.StripThoughtSignatures,
@@ -963,16 +967,7 @@ func (service *trackedService) Stop() (bool, error) {
 		service.lifecycleMu.Unlock()
 		transitionErr := waitServiceTransition(done, serviceTransitionShutdownTimeout, "生成服务切换停止")
 		if done != nil {
-			service.lifecycleMu.Lock()
-			cleanupErr := service.transitionErr
-			if transitionErr == nil {
-				service.transitionErr = nil
-				service.transitionTimedOut = false
-			} else {
-				service.transitionTimedOut = true
-			}
-			service.lifecycleMu.Unlock()
-			return false, errors.Join(transitionErr, cleanupErr)
+			return false, service.finishTransitionWait(transitionErr)
 		}
 		resetErr := service.workers.ResetAll()
 		service.lifecycleMu.Lock()
@@ -992,16 +987,7 @@ func (service *trackedService) Stop() (bool, error) {
 		dataCancel()
 		transitionErr := waitServiceTransition(done, serviceTransitionShutdownTimeout, "生成服务启动停止")
 		service.requests.cancelAll()
-		service.lifecycleMu.Lock()
-		cleanupErr := service.transitionErr
-		if transitionErr == nil {
-			service.transitionErr = nil
-			service.transitionTimedOut = false
-		} else {
-			service.transitionTimedOut = true
-		}
-		service.lifecycleMu.Unlock()
-		return true, errors.Join(transitionErr, cleanupErr)
+		return true, service.finishTransitionWait(transitionErr)
 	}
 	transitionDone := make(chan struct{})
 	service.transitionDone = transitionDone
@@ -1014,6 +1000,11 @@ func (service *trackedService) Stop() (bool, error) {
 	dataCancel()
 	paniclog.Go("runtime.go:542", func() { service.finishStop(transitionDone, modelRefreshDone) })
 	transitionErr := waitServiceTransition(transitionDone, serviceTransitionShutdownTimeout, "生成服务停止")
+	return true, service.finishTransitionWait(transitionErr)
+}
+
+// finishTransitionWait 在服务切换等待结束后记下是否超时并清除已完成切换的残留错误，返回等待错误与切换清理错误的合并
+func (service *trackedService) finishTransitionWait(transitionErr error) error {
 	service.lifecycleMu.Lock()
 	cleanupErr := service.transitionErr
 	if transitionErr == nil {
@@ -1023,7 +1014,7 @@ func (service *trackedService) Stop() (bool, error) {
 		service.transitionTimedOut = true
 	}
 	service.lifecycleMu.Unlock()
-	return true, errors.Join(transitionErr, cleanupErr)
+	return errors.Join(transitionErr, cleanupErr)
 }
 
 // finishStop 完成运行态服务的后台清理
@@ -1115,12 +1106,7 @@ func (service *trackedService) publishModelAccess() {
 	if service.lifecycle.Err() != nil {
 		return
 	}
-	statuses := service.pool.Status()
-	accounts := make([]api.AdminAccount, 0, len(statuses))
-	for _, status := range statuses {
-		accounts = append(accounts, adminAccountDTO(status))
-	}
-	service.requests.publish(api.AdminEvent{Type: "accounts", Data: map[string]any{"accounts": accounts}})
+	service.requests.publishAccounts(service.pool, service.store)
 	service.requests.publish(api.AdminEvent{Type: "models", Data: map[string]any{"models": service.catalogModels()}})
 }
 
@@ -1786,15 +1772,9 @@ func (service *trackedService) CountTokens(ctx context.Context, request aistudio
 	if err := service.modelUnavailable(request.Model); err != nil {
 		return aistudio.TokenCount{}, err
 	}
-	requestCtx, cancel, err := service.observedDataRequestContext(ctx, request.Model)
-	if err != nil {
-		return aistudio.TokenCount{}, err
-	}
-	defer cancel()
-	count, requestErr := service.service.CountTokens(requestCtx, request)
-	requestErr = endedRequestError(requestCtx, requestErr)
-	api.SetAccessLogError(requestCtx, requestErr)
-	return count, requestErr
+	return observedRequest(service, ctx, request.Model, func(reqCtx context.Context) (aistudio.TokenCount, error) {
+		return service.service.CountTokens(reqCtx, request)
+	})
 }
 
 // GenerateTitle 生成试用页页头标题
@@ -1815,15 +1795,9 @@ func (service *trackedService) GenerateImage(ctx context.Context, request aistud
 	if err := service.modelUnavailable(request.Model); err != nil {
 		return nil, err
 	}
-	requestCtx, cancel, err := service.observedDataRequestContext(ctx, request.Model)
-	if err != nil {
-		return nil, err
-	}
-	defer cancel()
-	images, requestErr := service.service.(aistudio.ImageService).GenerateImage(requestCtx, request)
-	requestErr = endedRequestError(requestCtx, requestErr)
-	api.SetAccessLogError(requestCtx, requestErr)
-	return images, requestErr
+	return observedRequest(service, ctx, request.Model, func(reqCtx context.Context) ([]aistudio.GeneratedImage, error) {
+		return service.service.(aistudio.ImageService).GenerateImage(reqCtx, request)
+	})
 }
 
 // CreateDecision 回答决策问题并登记请求目标与账户，每次请求在运行日志中提醒该模型在 AI Studio 官网中隐藏
@@ -1928,41 +1902,24 @@ func (service *trackedService) recoverWorkerOnce(
 
 // GetGenerateVideoOperation 读取视频长任务状态
 func (service *trackedService) GetGenerateVideoOperation(ctx context.Context, operationID string) (aistudio.VideoOperation, error) {
-	requestCtx, cancel, err := service.observedDataRequestContext(ctx, "")
-	if err != nil {
-		return aistudio.VideoOperation{}, err
-	}
-	defer cancel()
-	operation, requestErr := service.service.(aistudio.VideoService).GetGenerateVideoOperation(requestCtx, operationID)
-	requestErr = endedRequestError(requestCtx, requestErr)
-	api.SetAccessLogError(requestCtx, requestErr)
-	return operation, requestErr
+	return observedRequest(service, ctx, "", func(reqCtx context.Context) (aistudio.VideoOperation, error) {
+		return service.service.(aistudio.VideoService).GetGenerateVideoOperation(reqCtx, operationID)
+	})
 }
 
 // ListVideos 列出视频任务
 func (service *trackedService) ListVideos(ctx context.Context) ([]aistudio.VideoOperation, error) {
-	requestCtx, cancel, err := service.observedDataRequestContext(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-	defer cancel()
-	videos, requestErr := service.service.(aistudio.VideoService).ListVideos(requestCtx)
-	requestErr = endedRequestError(requestCtx, requestErr)
-	api.SetAccessLogError(requestCtx, requestErr)
-	return videos, requestErr
+	return observedRequest(service, ctx, "", func(reqCtx context.Context) ([]aistudio.VideoOperation, error) {
+		return service.service.(aistudio.VideoService).ListVideos(reqCtx)
+	})
 }
 
 // DeleteVideo 删除视频任务及其结果文件
 func (service *trackedService) DeleteVideo(ctx context.Context, operationID string) error {
-	requestCtx, cancel, err := service.observedDataRequestContext(ctx, "")
-	if err != nil {
-		return err
-	}
-	defer cancel()
-	requestErr := service.service.(aistudio.VideoService).DeleteVideo(requestCtx, operationID)
-	requestErr = endedRequestError(requestCtx, requestErr)
-	api.SetAccessLogError(requestCtx, requestErr)
-	return requestErr
+	_, err := observedRequest(service, ctx, "", func(reqCtx context.Context) (struct{}, error) {
+		return struct{}{}, service.service.(aistudio.VideoService).DeleteVideo(reqCtx, operationID)
+	})
+	return err
 }
 
 // DownloadFile 下载生成任务绑定的 Drive 文件
@@ -2006,7 +1963,11 @@ func (closer *trackedMediaReadCloser) Close() error {
 	return closer.err
 }
 
+// pageReadyLeaseKey 标记请求带有要上传的附件，acquireWarmLease 对冷启动的 Worker 在页面载入完成时就交出租约，附件上传与 WAA 启动同时进行
+type pageReadyLeaseKey struct{}
+
 // acquireWarmLease 取得 Worker 已就绪的账户租约，可用账户重叠的同条件请求按到达先后取用共同的账户；全部账户冷却时排队等待恢复，一个请求等冷却恢复累计不超过 cooldownQueueLimit，cooled 是它已等的时长，最早恢复的是权限拒绝冷却或晚于请求期限时不排队；不再排队时直接返回 AllCoolingError，额度耗尽（套餐限额、每日限额等额度冷却）的账户在冷却结束前不参与选号、不向上游发送；冷 Worker 启动失败后换到其他账户计入 failures，超过换号上限时返回启动失败
+// ctx 带 pageReadyLeaseKey 时冷启动的租约在 Worker 页面载入完成、WAA 尚未就绪时返回，runAttempt 在取 proof 前等 Worker 启动结束
 func (service *trackedService) acquireWarmLease(ctx context.Context, selection aistudio.AccountSelection, failures *int, cooled *time.Duration) (*aistudio.AccountLease, error) {
 	fixedAccount := strings.TrimSpace(selection.AccountID) != "" || strings.TrimSpace(selection.ResourceID) != ""
 	failedWorkers := make(map[string]struct{})
@@ -2139,8 +2100,16 @@ func (service *trackedService) acquireWarmLease(ctx context.Context, selection a
 			}
 			workersChanged := service.workers.schedulingChanged()
 			dispatch.setStarting(waiter, true)
-			_, promoteErr := service.workers.ensureWorker(aistudio.ContextWithAccountLease(ctx, lease), accountID, selection.ModelID, false, false)
+			starting := startWorker(aistudio.ContextWithAccountLease(ctx, lease), ctx.Value(pageReadyLeaseKey{}) != nil, func(startCtx context.Context) error {
+				_, err := service.workers.ensureWorker(startCtx, accountID, selection.ModelID, false, false)
+				return err
+			})
 			dispatch.setStarting(waiter, false)
+			if !starting.finished() {
+				service.workers.holdStartup(lease, starting)
+				return lease, nil
+			}
+			promoteErr := starting.err
 			if promoteErr == nil {
 				return lease, nil
 			}
@@ -2679,14 +2648,18 @@ func (service *trackedService) generateWithRetry(
 		queueWait := startWaitReporter(func(waited time.Duration) {
 			service.requests.logRequestProgress(request.ID, "request", "WARN", "排队等待", "waited", waited, "model", modelID)
 		})
-		lease, acquireErr := service.acquireWarmLease(requestCtx, selection, &retry.failures, &retry.cooled)
+		leaseCtx := requestCtx
+		if mediaCount, _ := inlineMediaInput(request.Contents); resourceID != "" || mediaCount > 0 {
+			leaseCtx = context.WithValue(requestCtx, pageReadyLeaseKey{}, true)
+		}
+		lease, acquireErr := service.acquireWarmLease(leaseCtx, selection, &retry.failures, &retry.cooled)
 		var buildCooling *aistudio.AllCoolingError
 		if acquireErr != nil && selection.Channel == aistudio.ChannelBuild && requestCtx.Err() == nil && !aistudio.RequestBuildOnly(request) &&
 			(errors.Is(acquireErr, aistudio.ErrNoEligibleAccount) || errors.As(acquireErr, &buildCooling)) {
 			// 没有账户能经 Build 服务时改用 Playground，Playground 无法表达的设置按其最接近的形式发送
 			selection.Channel = ""
 			fallbackReason = "Build 通道没有可用账户"
-			lease, acquireErr = service.acquireWarmLease(requestCtx, selection, &retry.failures, &retry.cooled)
+			lease, acquireErr = service.acquireWarmLease(leaseCtx, selection, &retry.failures, &retry.cooled)
 		}
 		queueDelayed := queueWait.finish()
 		if acquireErr == nil && selection.PreferredChannel == aistudio.ChannelBuild && lease.Channel() != aistudio.ChannelBuild {
@@ -3012,6 +2985,9 @@ func (service *trackedService) runAttempt(
 		} else {
 			service.requests.logRequestProgress(request.ID, accountLabel, "WARN", "内联附件处理失败", append(mediaFields, "error", err)...)
 		}
+	}
+	if err == nil {
+		err = service.workers.awaitStartup(ctx, lease)
 	}
 	prepareStartedAt := time.Now()
 	prepareTiming := newRequestPreparationTiming(prepareStartedAt)
