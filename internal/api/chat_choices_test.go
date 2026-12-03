@@ -16,7 +16,7 @@ func TestRelayEventsForwardsAll(t *testing.T) {
 	}
 	close(source)
 	out := make(chan aistudio.Event)
-	go relayEvents(context.Background(), source, out)
+	go relayEvents(context.Background(), eventStream{ch: source}, out)
 	var got []string
 	for event := range out {
 		got = append(got, event.Text)
@@ -28,7 +28,7 @@ func TestRelayEventsForwardsAll(t *testing.T) {
 
 // TestRelayEventsStopsReadingAtQueueLimit 验证下游不消费时队列达到上限即停止读取上游，把压力回传给上游
 func TestRelayEventsStopsReadingAtQueueLimit(t *testing.T) {
-	total := 4 * maxRelayQueue
+	total := 4 * relayEventBufferLimit
 	source := make(chan aistudio.Event, total)
 	for range total {
 		source <- aistudio.Event{Kind: aistudio.EventText, Text: "x"}
@@ -37,17 +37,17 @@ func TestRelayEventsStopsReadingAtQueueLimit(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
-		relayEvents(ctx, source, make(chan aistudio.Event))
+		relayEvents(ctx, eventStream{ch: source}, make(chan aistudio.Event))
 		close(done)
 	}()
 	deadline := time.Now().Add(2 * time.Second)
-	for len(source) > total-maxRelayQueue && time.Now().Before(deadline) {
+	for len(source) > total-relayEventBufferLimit && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
 	remaining := len(source)
 	cancel()
 	<-done
-	if remaining != total-maxRelayQueue {
-		t.Fatalf("停止读取后上游剩余 %d 个事件, want %d", remaining, total-maxRelayQueue)
+	if remaining != total-relayEventBufferLimit {
+		t.Fatalf("停止读取后上游剩余 %d 个事件, want %d", remaining, total-relayEventBufferLimit)
 	}
 }

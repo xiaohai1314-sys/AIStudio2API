@@ -241,6 +241,8 @@ type AdminAccount struct {
 	DeviceBoundSession bool `json:"device_bound_session,omitempty"`
 	// MigratedModels 是账户目录中被 Google 迁移到任务接口的模型 ID，没有时省略
 	MigratedModels []string `json:"migrated_models,omitempty"`
+	// CallableModels 是账户按选号的同一判定可以调用的模型 ID，不看账户的启用、状态与冷却
+	CallableModels []string `json:"callable_models"`
 }
 
 // AdminAccountRisk 是账户在一个时间窗口内命中的风控响应
@@ -465,6 +467,7 @@ type RuntimeConfig struct {
 	MediaOutput               string               `json:"media_output"`
 	MediaBaseURL              string               `json:"media_base_url"`
 	BuildChatModels           bool                 `json:"build_chat_models"`
+	BuildChatProtocol         string               `json:"build_chat_protocol"`
 	HideModels                string               `json:"hide_models"`
 	GenerateContentAccounts   string               `json:"generate_content_accounts"`
 	SillyTavernAPIKeys        string               `json:"sillytavern_api_keys"`

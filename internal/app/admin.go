@@ -138,17 +138,24 @@ func (admin *runtimeAdmin) Status(context.Context) (api.AdminStatus, error) {
 	return status, nil
 }
 
-// Accounts 返回各账户的状态，无法载入的账户目录列为不可用，原因写明出错的文件
-func (admin *runtimeAdmin) Accounts(context.Context) ([]api.AdminAccount, error) {
-	statuses := admin.pool.Status()
+// adminAccountsSnapshot 返回账户池脱敏状态与 store 中无法载入的账户目录
+func adminAccountsSnapshot(pool *aistudio.AccountPool, store *aistudio.AccountStore) []api.AdminAccount {
+	statuses := pool.AdminStatus()
 	accounts := make([]api.AdminAccount, 0, len(statuses))
 	for _, status := range statuses {
 		accounts = append(accounts, adminAccountDTO(status))
 	}
-	for _, failure := range admin.storeFailures() {
-		accounts = append(accounts, api.AdminAccount{ID: failure.ID, Label: failure.ID, State: string(aistudio.AccountUnavailable), Models: []string{}, Message: failure.Err.Error()})
+	if store != nil {
+		for _, failure := range store.Failures() {
+			accounts = append(accounts, api.AdminAccount{ID: failure.ID, Label: failure.ID, State: string(aistudio.AccountUnavailable), Models: []string{}, CallableModels: []string{}, Message: failure.Err.Error()})
+		}
 	}
-	return accounts, nil
+	return accounts
+}
+
+// Accounts 返回各账户的状态，无法载入的账户目录列为不可用，原因写明出错的文件
+func (admin *runtimeAdmin) Accounts(context.Context) ([]api.AdminAccount, error) {
+	return adminAccountsSnapshot(admin.pool, admin.store), nil
 }
 
 // storeFailures 返回最近一次载入中无法载入的账户目录，store 未设置时为空
@@ -1666,18 +1673,15 @@ func (admin *runtimeAdmin) publishRuntimeSnapshot(ctx context.Context) api.Admin
 	defer admin.publishMu.Unlock()
 	status, _ := admin.Status(ctx)
 	models, _ := admin.CatalogModels(ctx)
-	accounts, _ := admin.Accounts(ctx)
 	admin.requests.publish(api.AdminEvent{Type: "status", Data: status})
 	admin.requests.publish(api.AdminEvent{Type: "models", Data: map[string]any{"models": models}})
-	admin.requests.publish(api.AdminEvent{Type: "accounts", Data: map[string]any{"accounts": accounts}})
+	admin.requests.publishAccounts(admin.pool, admin.store)
 	return status
 }
 
 func (admin *runtimeAdmin) account(accountID string) (api.AdminAccount, error) {
-	for _, status := range admin.pool.Status() {
-		if status.ID == accountID {
-			return adminAccountDTO(status), nil
-		}
+	if status, ok := admin.pool.AdminAccountStatus(accountID); ok {
+		return adminAccountDTO(status), nil
 	}
 	return api.AdminAccount{}, accountOperationError(fmt.Errorf("%w: %s", aistudio.ErrAccountNotFound, accountID))
 }
@@ -1789,7 +1793,7 @@ func adminAccountDTO(status aistudio.AccountStatus) api.AdminAccount {
 	account := api.AdminAccount{
 		ID: status.ID, Label: status.Label, Note: status.Note, Enabled: status.Enabled, State: string(status.State),
 		Proxy: status.Proxy, Egress: status.Egress, Locale: status.Locale, Timezone: status.Timezone,
-		Models: status.Models, BenefitTier: status.BenefitTier, Message: status.Message,
+		Models: append([]string{}, status.Models...), BenefitTier: status.BenefitTier, Message: status.Message,
 		Warnings: adminWarnings(warnings), Risk: adminAccountRisk(status.Risk),
 		PairingRenewedAt: pairingRenewedAt(status.Directory),
 		Transition:       string(status.Transition), ActiveRequests: status.ActiveRequests, CatalogError: status.CatalogError,
@@ -1797,6 +1801,7 @@ func adminAccountDTO(status aistudio.AccountStatus) api.AdminAccount {
 		VerificationRequired: status.VerificationRequired,
 		DeviceBoundSession:   status.DeviceBoundSession && !hasPairingRenewal(status.Directory),
 		MigratedModels:       status.MigratedModels,
+		CallableModels:       append([]string{}, status.CallableModels...),
 	}
 	if status.Transition != "" {
 		account.TransitionSince = &status.TransitionSince
@@ -1882,6 +1887,10 @@ func (admin *runtimeAdmin) UpdateRuntimeConfig(_ context.Context, value api.Runt
 	if err != nil {
 		return api.RuntimeConfig{}, invalidConfigError(fmt.Errorf("UNARY_RPC_TIMEOUT 无效: %w", err))
 	}
+	buildChatProtocol := strings.ToLower(strings.TrimSpace(value.BuildChatProtocol))
+	if buildChatProtocol == "" {
+		buildChatProtocol = saved.BuildChatProtocol
+	}
 	cfg := saved
 	cfg.AutoStart = value.AutoStart
 	cfg.AutoUpdate = value.AutoUpdate
@@ -1944,6 +1953,7 @@ func (admin *runtimeAdmin) UpdateRuntimeConfig(_ context.Context, value api.Runt
 	cfg.MediaOutput = strings.ToLower(strings.TrimSpace(value.MediaOutput))
 	cfg.MediaBaseURL = strings.TrimSpace(value.MediaBaseURL)
 	cfg.BuildChatModels = value.BuildChatModels
+	cfg.BuildChatProtocol = buildChatProtocol
 	cfg.HideModels = strings.TrimSpace(value.HideModels)
 	cfg.GenerateContentAccounts = strings.TrimSpace(value.GenerateContentAccounts)
 	cfg.SillyTavernAPIKeys = strings.TrimSpace(value.SillyTavernAPIKeys)
@@ -2037,8 +2047,7 @@ func (admin *runtimeAdmin) ClearCooldown(ctx context.Context, accountID string, 
 	admin.requests.log(account.Label, "INFO", "冷却已手动清除", "scope", scope)
 	cooldowns, _ := admin.Cooldowns(ctx)
 	admin.requests.publish(api.AdminEvent{Type: "cooldowns", Data: cooldowns})
-	accounts, _ := admin.Accounts(ctx)
-	admin.requests.publish(api.AdminEvent{Type: "accounts", Data: map[string]any{"accounts": accounts}})
+	admin.requests.publishAccounts(admin.pool, admin.store)
 	return nil
 }
 
@@ -2315,7 +2324,7 @@ func runtimeConfigDTO(cfg config.Config) api.RuntimeConfig {
 		MediaBaseURL:           cfg.MediaBaseURL,
 		Environment:            append([]string{}, cfg.Environment...),
 		Invalid:                invalidConfigDTO(cfg.Invalid),
-		BuildChatModels:        cfg.BuildChatModels, HideModels: cfg.HideModels,
+		BuildChatModels:        cfg.BuildChatModels, BuildChatProtocol: cfg.BuildChatProtocol, HideModels: cfg.HideModels,
 		GenerateContentAccounts: cfg.GenerateContentAccounts, SillyTavernAPIKeys: cfg.SillyTavernAPIKeys,
 	}
 }

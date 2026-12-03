@@ -266,12 +266,20 @@ function groupStage(rows: LogRow[], stages: Map<string, StageRow>, entry: AdminL
   return true
 }
 
+// cachedSources 缓存每条 LogRow 已计算过的账户来源列表，同一行对象直接复用
+const cachedSources = new WeakMap<LogRow, string[]>()
+
 // requestSources 返回请求依次用到的账户，还没有账户事件时返回请求自身的来源
 export function requestSources(row: LogRow): string[] {
-  const sources = new Set(
-    row.events.filter((event) => event.source !== 'request').map((event) => event.source),
-  )
-  return sources.size > 0 ? [...sources] : [row.entry.source]
+  const hit = cachedSources.get(row)
+  if (hit !== undefined) return hit
+  const sources = new Set<string>()
+  for (const event of row.events) {
+    if (event.source !== 'request') sources.add(event.source)
+  }
+  const result = sources.size > 0 ? [...sources] : [row.entry.source]
+  cachedSources.set(row, result)
+  return result
 }
 
 // errorDedupKey 返回请求错误行的去重标识：同一账户、模型、状态码与归一化错误文本只保留前两次；非错误请求返回 undefined；归一化去掉“resets in …”这类随时间变化的括号内容
